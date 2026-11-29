@@ -10,6 +10,8 @@ jobs:
       - run: pip install -e .
       - name: Pipeline self-tests
         run: pytest
+      - name: AGENTS.md attention budget
+        run: python scripts/check_agents_md.py
       - name: Oracle baseline run
         run: python -m evalpipe run suites/coding_mini --adapter oracle --out runs/ci_oracle
       - name: Probe attribution canary (must verify 3/3)
