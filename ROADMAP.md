@@ -1,0 +1,23 @@
+# Roadmap
+
+定位：生态的**评测旗舰**——归因先于指标，双轨断言，badcase 回流，CI 门禁，judge 校准。
+版本遵循 SemVer；每个里程碑附自测 + [CHANGELOG](CHANGELOG.md) + GitHub Release。
+
+## v0.2.0（下一步：自举故事）
+
+- [ ] eval-pipeline × marketing-skills-cn 打通：LLM judge 评 skill 输出质量（κ>=0.7 校准后才信），替代纯词面代理评测
+- [ ] skill-output 评测适配器 + 首批 3 个 skill 的质量套件
+- [ ] judge 校准工作流文档化（human_labels 种子 → 一致性/κ → 轮换保留集）
+
+## v0.3.0
+
+- [ ] 定时漂移巡检：每月给 heng-erp / afterpilot 跑全量评测 + 漂移对比报告
+- [ ] 轮换保留集（holdout rotation）防过拟合
+- [ ] dashboard 历史对比与归因趋势
+
+## 已完成
+
+- [x] v0.1.0：沙箱任务套件、双轨断言、归因分类、badcase 回流、`evalpipe gate` 门禁、judge 校准（κ）、heng-erp 评测桥、双语 README、治理文档
+- [x] v0.1.1：AI-native 边界系统（AGENTS.md + ADR + 注意力预算）、需求规格模板、人工纠正回流入口、ROADMAP
+
+反馈与 badcase：[docs/badcases/](docs/badcases/)；决策记录：[docs/decisions/](docs/decisions/)；需求入口：[docs/specs/](docs/specs/)。
