@@ -11,6 +11,10 @@ cause class, flows bad cases back into the suite, and gates regressions in CI.
 
 > **Ecosystem**: evaluation eval-pipeline · foundation [agent-base](https://github.com/tianqishi1/agent-base) · skills [marketing-skills-cn](https://github.com/tianqishi1/marketing-skills-cn) · evaluated apps [heng-erp](https://github.com/tianqishi1/heng-erp) / [afterpilot](https://github.com/tianqishi1/afterpilot)
 
+![EvalPipe full-chain demo](assets/demo.gif)
+
+*30-second offline demo: oracle -> mutant -> gate blocks the regression -> attribution backflow -> calibration -> drift.*
+
 ## Why
 
 Most agent evals stop at a pass rate. A pass rate tells you *that* something
