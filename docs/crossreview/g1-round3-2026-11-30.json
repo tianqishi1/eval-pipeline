@@ -1,0 +1,67 @@
+{
+ "stage": "spec",
+ "gate": {
+  "ok": true,
+  "blockers": [],
+  "independence": {
+   "author_family": "openai",
+   "reviewers": [
+    {
+     "model": "qwen3.7-max",
+     "family": "qwen"
+    },
+    {
+     "model": "deepseek-v4-pro",
+     "family": "deepseek"
+    }
+   ],
+   "ok": true,
+   "violations": []
+  }
+ },
+ "reviews": [
+  {
+   "reviewer": "qwen3.7-max",
+   "family": "qwen",
+   "verdict": "object",
+   "received_keys": [
+    "boundaries",
+    "checklist",
+    "specs",
+    "stage"
+   ],
+   "objections": [
+    {
+     "clause": "R4",
+     "severity": "high",
+     "claim": "方案对资金（成本）动作缺乏运行时的确定性兜底（如单次运行成本硬上限/熔断），仅依赖事后门禁，无法防止评测过程中模型死循环或异常路由导致的资金损失。",
+     "evidence": "Spec '二、我的系统性补充' 第 6 点提到 '成本与时延是一等指标。tokens/cost/avg_duration 进报告与门禁'，但未定义运行时的 cost circuit-breaker 或 max_budget 限制，不满足 R4 '资金动作有确定性兜底，不依赖模型自觉' 的要求。"
+    },
+    {
+     "clause": "R2",
+     "severity": "medium",
+     "claim": "方案遗漏了 AGENTS.md §1.4 中 '未校准结果必须标注' 的硬约束，仅规定了 kappa<0.7 时停用门禁，未明确非门禁场景下未校准 judge 结果的强制标注机制。",
+     "evidence": "AGENTS.md §1.4 明确要求 '未校准结果必须标注'；Spec '四、M2 考虑项' 及 '关键假设' 中仅提及 'kappa≥0.7 才允许 judge 参与归因与 CI 信任' 和 '停用 judge 门禁'，未设计未校准状态下的报告标注字段或 UI 标识。"
+    },
+    {
+     "clause": "R1",
+     "severity": "medium",
+     "claim": "需求覆盖矩阵遗漏了方案自身定义的关键需求（如 '成本与时延是一等指标'、'版本化'），未做到每条需求都有对应设计条目与验收标准。",
+     "evidence": "Spec '二、我的系统性补充' 明确列出 '6. 成本与时延是一等指标' 和 '7. 版本化'，但在 '需求覆盖矩阵' 中未包含这两项的设计条目与验收标准，违反 R1 全覆盖要求。"
+    }
+   ]
+  },
+  {
+   "reviewer": "deepseek-v4-pro",
+   "family": "deepseek",
+   "verdict": "pass",
+   "received_keys": [
+    "boundaries",
+    "checklist",
+    "specs",
+    "stage"
+   ],
+   "objections": []
+  }
+ ]
+}
