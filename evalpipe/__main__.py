@@ -56,6 +56,16 @@ def main():
     ca = sub.add_parser("calibrate"); ca.add_argument("run_json"); ca.add_argument("--out", default="calibration.csv")
     ca.add_argument("--labels", default=None)
     dr = sub.add_parser("drift"); dr.add_argument("a"); dr.add_argument("b")
+    cr = sub.add_parser("crossreview")
+    cr.add_argument("--mode", choices=["spec", "diff"], default="spec")
+    cr.add_argument("--spec", nargs="+", required=True)
+    cr.add_argument("--boundaries", default="AGENTS.md")
+    cr.add_argument("--diff", default=None)
+    cr.add_argument("--author", default="qwen-max")
+    cr.add_argument("--reviewer", nargs="*", default=None)
+    cr.add_argument("--offline", action="store_true")
+    cr.add_argument("--canary-blocker", action="store_true")
+    cr.add_argument("--out", default=None)
     hg = sub.add_parser("heng"); hg.add_argument("--heng-root", default=None)
     hg.add_argument("--adapter", default="baseline")
     hg.add_argument("--out", default="runs/heng_baseline")
@@ -149,6 +159,31 @@ def main():
                 print("GATE VIOLATIONS:", g["violations"])
             prev = run
             time.sleep(args.interval)
+    elif args.cmd == "crossreview":
+        from . import crossreview as crm
+        specs = {Path(x).name: Path(x).read_text(encoding="utf-8") for x in args.spec}
+        bpath = Path(args.boundaries)
+        boundaries = bpath.read_text(encoding="utf-8") if bpath.exists() else ""
+        if args.offline:
+            script = [{"clause": "R4", "severity": "blocker",
+                       "claim": "canary: money action lacks deterministic fallback"}] if args.canary_blocker else []
+            reviewers = [crm.MockReviewer("deepseek-chat", script), crm.MockReviewer("gpt-4o")]
+        else:
+            reviewers = [crm.LLMReviewer(m) for m in (args.reviewer or [])]
+            missing = [r.name for r in reviewers if not r.available()]
+            if missing or not reviewers:
+                sys.exit(f"crossreview needs --reviewer models with REVIEW_LLM_* env (missing: {missing})")
+        payload = (crm.spec_payload(specs, boundaries) if args.mode == "spec"
+                   else crm.diff_payload(Path(args.diff).read_text(encoding="utf-8"), specs, boundaries))
+        report = crm.run_review(payload, args.author, reviewers)
+        out = Path(args.out) if args.out else None
+        if out:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(json.dumps(report["gate"], ensure_ascii=False))
+        for rv in report["reviews"]:
+            print(f"  {rv['reviewer']} ({rv['family']}): {rv['verdict']} objections={len(rv['objections'])}")
+        sys.exit(0 if report["gate"]["ok"] else 1)
     elif args.cmd == "drift":
         a = json.loads(Path(args.a).read_text(encoding="utf-8"))
         b = json.loads(Path(args.b).read_text(encoding="utf-8"))
