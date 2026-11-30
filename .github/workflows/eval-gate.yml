@@ -18,6 +18,8 @@ jobs:
         run: |
           python -m evalpipe run suites/probes --adapter mutant:hallucination --out runs/ci_probes
           python -c "import json;m=json.load(open('runs/ci_probes/report.json'))['metrics'];assert m['probes_verified']==m['probes_total']==3,m"
+      - name: Skill-output quality canary (offline, judge family independence)
+        run: python -m evalpipe skill-eval --offline --out runs/ci_skill_eval.json
       - name: Cross-review canary (offline, independence + artifact-only)
         run: python -m evalpipe crossreview --mode spec --spec docs/评测流水线设计.md --offline --out runs/ci_crossreview.json
       - name: Regression gate vs pinned baseline

@@ -1,0 +1,26 @@
+name: nightly-patrol
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+jobs:
+  patrol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e .
+      - name: Oracle baseline run
+        run: python -m evalpipe run suites/coding_mini --adapter oracle --out runs/nightly_oracle
+      - name: Attribution canary
+        run: python -m evalpipe run suites/probes --adapter mutant:hallucination --out runs/nightly_probes
+      - name: Regression gate
+        run: python -m evalpipe gate runs/nightly_oracle/report.json --baseline baselines/coding_mini_oracle.json
+      - name: Skill-output quality canary
+        run: python -m evalpipe skill-eval --offline --out runs/nightly_skills.json
+      - name: Cross-review canary
+        run: python -m evalpipe crossreview --mode spec --spec docs/评测流水线设计.md --offline --out runs/nightly_cr.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: nightly-reports, path: runs/}

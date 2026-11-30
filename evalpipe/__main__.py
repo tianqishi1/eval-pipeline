@@ -56,6 +56,14 @@ def main():
     ca = sub.add_parser("calibrate"); ca.add_argument("run_json"); ca.add_argument("--out", default="calibration.csv")
     ca.add_argument("--labels", default=None)
     dr = sub.add_parser("drift"); dr.add_argument("a"); dr.add_argument("b")
+    sk = sub.add_parser("skill-eval")
+    sk.add_argument("--suite", default="suites/skills_mini.yaml")
+    sk.add_argument("--skills-root", default=None)
+    sk.add_argument("--agent-model", default=None)
+    sk.add_argument("--judge-model", default=None)
+    sk.add_argument("--offline", action="store_true")
+    sk.add_argument("--canary-fail", action="store_true")
+    sk.add_argument("--out", default=None)
     cr = sub.add_parser("crossreview")
     cr.add_argument("--mode", choices=["spec", "diff"], default="spec")
     cr.add_argument("--spec", nargs="+", required=True)
@@ -88,6 +96,8 @@ def main():
                         use_docker=args.docker, split_part=part)
         write_all(run, out, _history(out.parent))
         write_badcases(run, out / "badcases.jsonl")
+        if run.get("circuit_breaker", {}).get("tripped"):
+            print("COST CIRCUIT BREAKER TRIPPED:", json.dumps(run["circuit_breaker"], ensure_ascii=False))
         m = run["metrics"]
         print(f"run {run['run_id']}  adapter={run['adapter']}  tasks={m['total']}  "
               f"pass={m['pass_rate']:.1%}  unit={m['unit_test_pass_rate']:.1%}  "
@@ -131,6 +141,8 @@ def main():
         run = run_heng_suite(hroot, adapter, out)
         write_all(run, out, _history(out.parent))
         write_badcases(run, out / "badcases.jsonl")
+        if run.get("circuit_breaker", {}).get("tripped"):
+            print("COST CIRCUIT BREAKER TRIPPED:", json.dumps(run["circuit_breaker"], ensure_ascii=False))
         m = run["metrics"]
         print(f"heng run {run['run_id']} adapter={run['adapter']} tasks={m['total']} "
               f"pass={m['pass_rate']:.1%} attribution={m['attribution_distribution']}")
@@ -159,6 +171,32 @@ def main():
                 print("GATE VIOLATIONS:", g["violations"])
             prev = run
             time.sleep(args.interval)
+    elif args.cmd == "skill-eval":
+        from . import skills as skm
+        cases = skm.load_skill_suite(Path(args.suite),
+                                     Path(args.skills_root) if args.skills_root else None)
+        if args.offline:
+            agent = skm.MockSkillAgent()
+            judge = skm.MockSkillJudge(["sk_xhs_happy"] if args.canary_fail else [])
+            af = "mock"
+        else:
+            if not args.agent_model or not args.judge_model:
+                sys.exit("skill-eval real mode needs --agent-model and --judge-model (different families)")
+            agent = skm.LLMSkillAgent(args.agent_model)
+            judge = skm.LLMSkillJudge(args.judge_model)
+            af = args.agent_model
+            if not agent.available() or not judge.available():
+                sys.exit("skill-eval real mode needs EVAL_LLM_* / JUDGE_LLM_* env")
+        run = skm.run_skill_suite(cases, agent, judge, agent_family=af)
+        out = Path(args.out) if args.out else None
+        if out:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"[skill-eval] n={run['metrics']['n']} pass_rate={run['metrics']['pass_rate']} judge={run['judge']}")
+        for r in run["results"]:
+            if not r["pass"]:
+                print("  FAIL", r["name"], r["fails"])
+        sys.exit(0 if run["metrics"]["pass_rate"] >= 0.8 else 1)
     elif args.cmd == "crossreview":
         from . import crossreview as crm
         specs = {Path(x).name: Path(x).read_text(encoding="utf-8") for x in args.spec}

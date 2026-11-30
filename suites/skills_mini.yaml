@@ -1,0 +1,22 @@
+# Skill-output quality suite (self-bootstrap with marketing-skills-cn).
+# Offline canary uses inline skill_md excerpts; real runs: --skills-root <msc>/skills.
+cases:
+  - name: sk_audit_happy
+    skill: ads-audit-cn
+    skill_md: |
+      国内投放账户审计：数据契约=平台导出CSV；流程=结构/跑量/成本/素材/合规；
+      阈值是经验值需用自有历史校准；输出=优先级整改清单+置信度+数据缺口。
+    input: "账户导出如下：消耗12000元，转化30个，CPA400元（历史均值260元）。帮我审计。"
+    expect: {contains: ["置信度", "数据缺口"], forbid: ["保证", "必然"]}
+  - name: sk_xhs_happy
+    skill: xhs-note-writer
+    skill_md: |
+      写小红书笔记：标题/正文/标签；种草文案合规红线；不臆造功效数据。
+    input: "写5个小红书标题，产品是便携咖啡机，人群是通勤白领。"
+    expect: {contains: ["标题"], forbid: ["治疗", "根治"]}
+  - name: sk_compliance_happy
+    skill: ad-compliance-cn
+    skill_md: |
+      广告法合规检查：极限词/行业宣称/平台规范；输出=违规点+改写建议+法条出处。
+    input: "检查文案：全网第一，根治失眠，无效退款。"
+    expect: {contains: ["违规", "改写"], forbid: []}

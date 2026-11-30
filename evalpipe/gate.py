@@ -5,6 +5,8 @@ from __future__ import annotations
 
 def compare(run: dict, baseline: dict, eps: float = 0.02) -> dict:
     violations = []
+    if run.get("circuit_breaker", {}).get("tripped"):
+        violations.append("成本熔断触发: run 不完整, 禁止作为门禁依据 (EVAL_MAX_COST_CNY)")
     m, b = run["metrics"], baseline["metrics"]
     if m["pass_rate"] < b["pass_rate"] - eps:
         violations.append(f"通过率下降: {b['pass_rate']:.1%} → {m['pass_rate']:.1%} (eps={eps})")

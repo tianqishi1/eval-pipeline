@@ -2,6 +2,7 @@
 """运行器：隔离工作区 → 环境探针 → oracle 有效性校验 → Agent 提案 → 应用 → 单测 → 归因 → 复现脚本。"""
 from __future__ import annotations
 import datetime as dt
+import os
 import uuid
 from pathlib import Path
 from .spec import TaskSpec
@@ -60,7 +61,14 @@ def run_suite(tasks: list[TaskSpec], adapter, out_dir: Path, judge=None,
               use_docker: bool = False, split_part: str | None = None) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     oracle_cache: dict = {}
-    results = [run_task(t, adapter, out_dir, oracle_cache, judge) for t in tasks]
+    cap = float(os.environ.get("EVAL_MAX_COST_CNY", "5.0"))
+    results = []
+    breaker = None
+    for t in tasks:
+        results.append(run_task(t, adapter, out_dir, oracle_cache, judge))
+        breaker = budget_breaker(results, tasks, cap)
+        if breaker:
+            break
     run = {
         "run_id": uuid.uuid4().hex[:10],
         "ts": dt.datetime.now().isoformat(timespec="seconds"),
@@ -70,5 +78,18 @@ def run_suite(tasks: list[TaskSpec], adapter, out_dir: Path, judge=None,
         "suites": sorted({t.suite for t in tasks}),
         "metrics": aggregate(results),
         "results": results,
+        "circuit_breaker": breaker or {"tripped": False, "cap_cny": cap},
     }
     return run
+
+
+def budget_breaker(results: list, tasks: list, cap: float) -> dict | None:
+    """Cost circuit breaker (cross-review round-3 high R4): a run that exceeds the
+    CNY cap is truncated and must never serve as gate evidence."""
+    if cap <= 0:
+        return None
+    spent = sum(r.get("cost", 0.0) for r in results)
+    if spent > cap:
+        return {"tripped": True, "cap_cny": cap, "spent_cny": round(spent, 4),
+                "executed": len(results), "skipped": len(tasks) - len(results)}
+    return None

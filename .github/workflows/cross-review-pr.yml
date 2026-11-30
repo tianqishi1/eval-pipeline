@@ -1,0 +1,28 @@
+name: cross-review-pr
+on:
+  pull_request:
+    paths: ["docs/**", "AGENTS.md", "suites/**"]
+jobs:
+  cross-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e ".[llm]"
+      - name: Offline canary (always, independence + artifact-only)
+        run: python -m evalpipe crossreview --mode spec --spec docs/评测流水线设计.md --offline
+      - name: Real dual-family review (only if secrets configured)
+        env:
+          REVIEW_LLM_BASE_URL: ${{ secrets.REVIEW_LLM_BASE_URL }}
+          REVIEW_LLM_API_KEY: ${{ secrets.REVIEW_LLM_API_KEY }}
+        run: |
+          if [ -n "$REVIEW_LLM_BASE_URL" ] && [ -n "$REVIEW_LLM_API_KEY" ]; then
+            python -m evalpipe crossreview --mode spec --spec docs/评测流水线设计.md \
+              --author gpt-4o --reviewer qwen3.7-max deepseek-v4-pro --out runs/pr_crossreview.json
+          else
+            echo "REVIEW_LLM_* secrets not set; offline canary only (add secrets to enable real review)"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: pr-crossreview, path: runs/}
