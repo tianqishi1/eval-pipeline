@@ -22,6 +22,7 @@ class TaskSpec:
     requirements: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
     probe: str | None = None
+    expected_cls: str | None = None  # 探针期望的归因类别；未设则回退旧语义（cls != 通过）
     expected_fail: bool = False   # 探针任务：预期失败，用于验证归因链路
     timeout: int = 60
 
@@ -35,12 +36,17 @@ class TaskSpec:
             raise ValueError(f"{path.name}: bad kind")
         if d.get("probe") and d["probe"] not in PROBES:
             raise ValueError(f"{path.name}: bad probe")
+        if d.get("expected_cls"):
+            from .attribution import CLASSES  # lazy import: attribution imports this module
+            if d["expected_cls"] not in CLASSES or d["expected_cls"] == "通过":
+                raise ValueError(f"{path.name}: expected_cls must be a failure class in {CLASSES}")
         return TaskSpec(id=d["id"], suite=d.get("suite", path.parent.name),
                         kind=d.get("kind", "implement"), instruction=d["instruction"],
                         files=d["files"], tests=d["tests"], oracle_files=d["oracle_files"],
                         mutant_files=d.get("mutant_files", {}),
                         requirements=d.get("requirements", []), tags=d.get("tags", []),
-                        probe=d.get("probe"), expected_fail=bool(d.get("expected_fail", False)),
+                        probe=d.get("probe"), expected_cls=d.get("expected_cls"),
+                        expected_fail=bool(d.get("expected_fail", False)),
                         timeout=int(d.get("timeout", 60)))
 
 

@@ -3,6 +3,7 @@ suite: probes
 kind: implement
 probe: ambiguity
 expected_fail: true
+expected_cls: 题坏
 instruction: 把输入数据整理一下输出。（故意歧义：未说明排序/去重/顺序语义）
 tags: [probe]
 files:

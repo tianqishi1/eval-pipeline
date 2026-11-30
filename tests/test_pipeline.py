@@ -53,7 +53,26 @@ def test_probes_attribution(tmp_path):
     r3 = run_suite([dep], OracleAdapter(), tmp_path / "d")["results"][0]["attribution"]
     assert r1["cls"] == "题坏" and r1["step"] == 1
     assert r2["cls"] == "模型" and "幻觉" in r2["sub"]
-    assert r3["cls"] == "环境" and "numpy" in r3["evidence"][0]
+    assert r3["cls"] == "环境" and "probe-missing-dep" in r3["evidence"][0]
+
+
+def test_probe_verified_requires_expected_cls():
+    """回归：dep_missing 探针此前假设宿主机未装 numpy（本机装有则误归"通过"，2026-11-30）；
+    现用哨兵依赖 + expected_cls 精确命中，canary 在任何机器上确定性验证归因类别本身。"""
+    from evalpipe.metrics import aggregate
+    def row(cls, exp, needs_human=False):
+        return {"probe": "dep_missing", "expected_cls": exp,
+                "attribution": {"cls": cls, "sub": "s", "step": 3, "evidence": [],
+                                "repro": "", "needs_human": needs_human},
+                "plan_ok": True, "applied": True, "import_ok": True,
+                "tests": {"ran": True, "passed": 0, "failed": 1, "errors": 0, "total": 1,
+                          "exit_code": 1},
+                "duration": 0.1, "tokens": 0, "cost": 0.0}
+    assert aggregate([row("环境", "环境")])["probes_verified"] == 1          # 精确命中才计入
+    assert aggregate([row("模型", "环境")])["probes_verified"] == 0          # 错误归因不再假绿
+    assert aggregate([row("通过", "环境")])["probes_verified"] == 0
+    assert aggregate([row("环境", "环境", needs_human=True)])["probes_verified"] == 0
+    assert aggregate([row("模型", None)])["probes_verified"] == 1           # 旧行回退旧语义
 
 
 def test_gate_blocks_regression(oracle_run, tmp_path):
