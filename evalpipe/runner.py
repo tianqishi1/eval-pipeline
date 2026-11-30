@@ -41,7 +41,7 @@ def run_task(task: TaskSpec, adapter, root: Path, oracle_cache: dict, judge=None
     return {
         "task_id": task.id, "suite": task.suite, "kind": task.kind, "probe": task.probe,
         "instruction": task.instruction.strip()[:300],
-        "expected_fail": task.expected_fail, "tags": task.tags,
+        "expected_fail": task.expected_fail, "expected_cls": task.expected_cls, "tags": task.tags,
         "plan_ok": agent.plan_ok, "applied": applied, "import_ok": import_ok,
         "env": {"ok": env.ok, "missing_deps": env.missing_deps, "python": env.python},
         "tests": {"ran": tests.ran, "passed": tests.passed, "failed": tests.failed,

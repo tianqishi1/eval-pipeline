@@ -4,6 +4,17 @@ from __future__ import annotations
 from collections import Counter
 
 
+def _probe_verified(r: dict) -> bool:
+    """探针验证：声明 expected_cls 时必须精确命中该归因类别；旧数据回退"非通过且不需人工"语义。"""
+    a = r["attribution"]
+    if a["needs_human"]:
+        return False
+    exp = r.get("expected_cls")
+    if exp:
+        return a["cls"] == exp
+    return a["cls"] != "通过"
+
+
 def aggregate(results: list[dict]) -> dict:
     n = len(results)
     if n == 0:
@@ -17,8 +28,7 @@ def aggregate(results: list[dict]) -> dict:
     run_ok = sum(1 for r in results if r["applied"] and r["import_ok"])
     attr = Counter(f'{r["attribution"]["cls"]}/{r["attribution"]["sub"]}' for r in results)
     probes = [r for r in results if r["probe"]]
-    probe_verified = sum(1 for r in probes if r["attribution"]["cls"] != "通过"
-                         and not r["attribution"]["needs_human"])
+    probe_verified = sum(1 for r in probes if _probe_verified(r))
     return {
         "total": n,
         "passed": passed,
